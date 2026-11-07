@@ -1,0 +1,54 @@
+---
+import { isExternalLink } from '../lib/external-links.mjs';
+interface Props {
+  href: string;
+  class?: string;
+  arrow?: 'forward' | 'external' | 'back' | 'none';
+  /** Inside a heading, keep the new-tab notice out of the heading text. */
+  inHeading?: boolean;
+}
+const { href, class: className, arrow = 'forward', inHeading = false } = Astro.props;
+const external = arrow === 'external' || isExternalLink(href, Astro.site?.origin);
+---
+
+<a
+  href={href}
+  class:list={['arrow-link', className]}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+  title={external ? 'Opens in a new tab' : undefined}
+  aria-describedby={external && inHeading ? 'new-tab-notice' : undefined}
+>
+  {arrow === 'back' && (
+    <svg
+      class="link-icon link-icon-before"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      aria-hidden="true"
+    >
+      <path d="m10 3-5 5 5 5" />
+    </svg>
+  )}
+  <span class="link-label">
+    <slot />
+  </span>
+  {(external || (arrow !== 'back' && arrow !== 'none')) && (
+    <svg
+      class="link-icon"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      aria-hidden="true"
+    >
+      {external ? <path d="M9 2h5v5m0-5L7 9M6 3H2v11h11v-4" /> : <path d="m6 3 5 5-5 5" />}
+    </svg>
+  )}
+  {external && !inHeading && <span class="visually-hidden"> (opens in a new tab)</span>}
+</a>

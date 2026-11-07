@@ -1,0 +1,57 @@
+---
+interface Props {
+  /** `shortLabel` replaces `label` where the list is a single sideways row. */
+  items: { href: string; label: string; shortLabel?: string }[];
+  /** Introduces the sideways row with "Jump to", so its links read as page navigation. */
+  jumpLabel?: boolean;
+}
+const { items, jumpLabel = false } = Astro.props;
+---
+
+<nav class="contents-nav" aria-label="On this page">
+  {jumpLabel ? (
+    <p class="contents-jump">
+      <span class="contents-label-full">On this page</span>
+      <span class="contents-label-short">Jump to</span>
+    </p>
+  ) : (
+    <p>On this page</p>
+  )}
+  <ul>
+    {items.map(({ href, label, shortLabel }) => (
+      <li>
+        <a href={href}>
+          {shortLabel ? (
+            <>
+              <span class="contents-label-full">{label}</span>
+              <span class="contents-label-short">{shortLabel}</span>
+            </>
+          ) : (
+            label
+          )}
+        </a>
+      </li>
+    ))}
+  </ul>
+  {/* Pointer-only helpers for the scrolling row; keyboard users tab through the links. */}
+  {['prev', 'next'].map((direction) => (
+    <button
+      class={`contents-scroll contents-scroll-${direction}`}
+      type="button"
+      tabindex="-1"
+      aria-hidden="true"
+      hidden
+    >
+      <svg
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      >
+        <path d={direction === 'prev' ? 'm10 3-5 5 5 5' : 'm6 3 5 5-5 5'} />
+      </svg>
+    </button>
+  ))}
+</nav>

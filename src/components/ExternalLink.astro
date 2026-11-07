@@ -1,0 +1,12 @@
+---
+import ArrowLink from './ArrowLink.astro';
+interface Props {
+  href: string;
+  class?: string;
+}
+const { href, class: className } = Astro.props;
+---
+
+<ArrowLink href={href} class={className} arrow="external">
+  <slot />
+</ArrowLink>

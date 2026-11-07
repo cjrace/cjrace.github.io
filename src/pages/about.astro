@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CoverHeading from '../components/CoverHeading.astro';
+import ExternalLink from '../components/ExternalLink.astro';
+import { site } from '../config';
+import { Image } from 'astro:assets';
+---
+
+<BaseLayout
+  title="About"
+  description="I'm Cam Race. A little about statistics, coding, music and life outside work."
+  structuredData={{ type: 'ProfilePage', profileImage: site.outdoors.src }}
+>
+  <CoverHeading eyebrow="A little background" title="About me" />
+  <div class="prose about-copy">
+    <div class="about-intro">
+      <p class="lede">
+        I'm Cam. I'm from Yorkshire, I've played the lute, danced the tango, and in 2026 I was
+        apparently Shania Twain's 126th-biggest listener in the world on Spotify.
+      </p>
+      <Image
+        src={site.outdoors.src}
+        alt={site.outdoors.alt}
+        width={120}
+        height={120}
+        widths={[120, 240, 460]}
+        sizes="(min-width: 1000px) 240px, 120px"
+        format="webp"
+        class="about-portrait"
+        loading="eager"
+      />
+    </div>
+    <p>
+      I started in music but most of my work has been in statistics or coding. I'm fascinated by all
+      things science and technology, though for me psychology is the most important of the lot. Much
+      of the rest risks being pointless if we don't understand ourselves first.
+    </p>
+    <p>
+      More recently, I've been leading the open-source development of digital tools and
+      organisational transformations to make statistics and open data more accessible to all.
+      There's more about that in <a href="/projects/">Projects</a> and{' '}
+      <a href="/writing-and-talks/">Writing and talks</a>.
+    </p>
+    <p>
+      I'd say I've lost count of the whiskies I've tried, but I made my own whisky journal, so I
+      know exactly how many. It's one of the things my partner and I have made for fun on{' '}
+      <ExternalLink href={site.profiles.almostYellow}>Almost Yellow</ExternalLink>, along with a few
+      games. We also track our Uno scores, which I'm quite happy about for the time being at least.
+      Despite growing up under a rock, I've now made it a mission to catch up by watching lots of
+      classic films. I'm always open to suggestions on what to watch next.
+    </p>
+    {site.profiles.linkedIn && (
+      <p>
+        You can find me on <ExternalLink href={site.profiles.linkedIn}>LinkedIn</ExternalLink>.
+      </p>
+    )}
+    <p class="personal-disclaimer">
+      This is my personal website. Any views expressed here are my own.
+    </p>
+  </div>
+</BaseLayout>

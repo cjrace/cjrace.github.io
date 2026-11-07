@@ -1,0 +1,52 @@
+{
+  "name": "cam-race-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev --open",
+    "check": "astro check",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.mjs",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "lint": "eslint . --max-warnings 0",
+    "lint:staged": "lint-staged",
+    "prepare": "husky",
+    "validate": "npm run format:check && npm run lint && npm run check && npm run build && npm test"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.7",
+    "@astrojs/rss": "4.0.19",
+    "@astrojs/sitemap": "3.7.4",
+    "astro": "7.4.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "eslint-plugin-astro": "1.7.0",
+    "globals": "17.14.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.0",
+    "prettier": "3.9.10",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "8.72.1"
+  },
+  "overrides": {
+    "@emnapi/runtime": "1.11.3",
+    "minimatch@>=7 <11.0.1": "11.0.5"
+  },
+  "lint-staged": {
+    "*.{js,mjs,ts,astro}": [
+      "prettier --write",
+      "eslint --max-warnings 0"
+    ],
+    "*.{css,md,json,yml,yaml,html}": "prettier --write"
+  }
+}

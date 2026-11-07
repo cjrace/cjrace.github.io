@@ -1,0 +1,65 @@
+---
+import { getImage, Image } from 'astro:assets';
+import { site } from '../config';
+import ExternalLink from './ExternalLink.astro';
+interface Props {
+  eyebrow: string;
+  title: string;
+}
+const { eyebrow, title } = Astro.props;
+// A 220px-high panoramic cover needs at least 880px of source width.
+const desktopSizes = '(max-width: 944px) 880px, (max-width: 1184px) calc(100vw - 64px), 1120px';
+const mobileCovers = await Promise.all(
+  [720, 1440].map((width) =>
+    getImage({
+      src: site.cover.src,
+      width,
+      height: width / 2,
+      fit: 'cover',
+      position: 'center',
+      format: 'webp',
+      quality: 80,
+    }),
+  ),
+);
+---
+
+<div class="cover-heading">
+  <header class="cover-panel">
+    <picture>
+      <source
+        media="(max-width: 680px)"
+        srcset={`${mobileCovers[0].src} 720w, ${mobileCovers[1].src} 1440w`}
+        sizes="calc(100vw - 48px)"
+        width="720"
+        height="360"
+        type="image/webp"
+      />
+      <Image
+        src={site.cover.src}
+        alt=""
+        aria-hidden="true"
+        widths={[960, 1440, 2240]}
+        sizes={desktopSizes}
+        format="webp"
+        quality={80}
+        class="cover-image"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </picture>
+    <div class="cover-title">
+      <p class="eyebrow">{eyebrow}</p>
+      <h1>{title}</h1>
+    </div>
+  </header>
+  <p class="image-credit">
+    Filey Brigg, a favourite place since early childhood. The anchor that stands on Filey seafront
+    today was originally found by my grandad and later donated in his memory. AI-edited from a
+    photograph by{' '}
+    <ExternalLink href={site.cover.originalSource}>
+      {`${site.cover.originalPhotographer} on Pixabay`}
+    </ExternalLink>
+    .
+  </p>
+</div>

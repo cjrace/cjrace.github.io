@@ -1,0 +1,20 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { relatedProjects } from '../lib/content';
+interface Props {
+  entry: CollectionEntry<'writing-and-talks'>;
+}
+const projects = await relatedProjects(Astro.props.entry);
+---
+
+{projects.length > 0 && (
+  <p class="entry-source project-references">
+    {projects.length === 1 ? 'Project: ' : 'Projects: '}
+    {projects.map((project, index) => (
+      <>
+        {index > 0 && (index === projects.length - 1 ? ' and ' : ', ')}
+        <a href={`/projects/#${project.id}`}>{project.data.title}</a>
+      </>
+    ))}
+  </p>
+)}

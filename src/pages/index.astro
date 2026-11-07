@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentEntry from '../components/ContentEntry.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+import ExternalLink from '../components/ExternalLink.astro';
+import { getCollection } from 'astro:content';
+import { byCatalogueOrder, publishedContent } from '../lib/content';
+import { selectHomepageContent } from '../lib/homepage-content';
+import { site } from '../config';
+import { Image } from 'astro:assets';
+import { projectList, writingList } from '../lib/structured-data';
+const content = selectHomepageContent(await publishedContent());
+const headline = 'Statistics, software and trying to do some good.';
+const projects = (await getCollection('work', ({ data }) => !data.draft && data.featured))
+  .sort(byCatalogueOrder)
+  .slice(0, 4);
+const pageUrl = new URL(Astro.url.pathname, Astro.site);
+const projectsTitle = 'Projects and contributions';
+const writingTitle = 'Writing and talks';
+const lists = [
+  projectList(pageUrl, projectsTitle, projects, [], true),
+  await writingList(pageUrl, writingTitle, content),
+];
+---
+
+<BaseLayout
+  title={headline}
+  description="I'm Cam Race. Explore the services I've helped build, the software I share, and my writing and talks."
+  structuredData={{ lists, profileImage: site.photograph?.src }}
+>
+  <section class="hero" aria-labelledby="intro-title">
+    <div class="hero-introduction">
+      {site.photograph && (
+        <Image
+          src={site.photograph.src}
+          alt={site.photograph.alt}
+          width={site.photograph.width}
+          height={site.photograph.height}
+          widths={[80, 160]}
+          sizes="80px"
+          format="webp"
+          class="hero-portrait"
+          loading="eager"
+          fetchpriority="high"
+        />
+      )}
+      <p class="eyebrow hello">Hello, I'm Cam.</p>
+    </div>
+    <h1 id="intro-title" aria-label={headline}>
+      Statistics, software
+      <br class="desktop-break" /> and trying to do
+      <br class="desktop-break" /> <span class="highlight">some good.</span>
+    </h1>
+    <div class="hero-bottom">
+      <div class="hero-links">
+        <ArrowLink href="/projects/">Explore my projects</ArrowLink>
+        <ArrowLink href="/about/">More about me</ArrowLink>
+        {site.profiles.linkedIn && (
+          <ExternalLink href={site.profiles.linkedIn}>LinkedIn</ExternalLink>
+        )}
+        <ExternalLink href={site.profiles.github}>GitHub</ExternalLink>
+      </div>
+    </div>
+  </section>
+  <section class="home-section home-writing" aria-labelledby="writing-and-talks">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Highlights and the latest</p>
+        <h2 id="writing-and-talks">{writingTitle}</h2>
+      </div>
+    </div>
+    <div class="content-list">
+      {content.map((entry) => (
+        <ContentEntry entry={entry} />
+      ))}
+    </div>
+    <ArrowLink href="/writing-and-talks/" class="section-all-link" arrow="none">
+      All writing and talks
+    </ArrowLink>
+  </section>
+  <section class="home-section" aria-labelledby="selected-work">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">A few examples</p>
+        <h2 id="selected-work">{projectsTitle}</h2>
+      </div>
+      <ArrowLink href="/projects/" arrow="none">
+        All projects
+      </ArrowLink>
+    </div>
+    <div class="areas-grid">
+      {projects.map((project) => (
+        <article class="area-card">
+          <h3>
+            <ArrowLink href={`/projects/#${project.id}`} class="title-link">
+              {project.data.title}
+            </ArrowLink>
+          </h3>
+          <p>{project.data.homeSummary ?? project.data.summary}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,94 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeading from '../components/PageHeading.astro';
+import WorkEntry from '../components/WorkEntry.astro';
+import ExternalLink from '../components/ExternalLink.astro';
+import ContentsNav from '../components/ContentsNav.astro';
+import { byCatalogueOrder, publishedContent } from '../lib/content';
+import { projectList } from '../lib/structured-data';
+const entries = (await getCollection('work', ({ data }) => !data.draft)).sort(byCatalogueOrder);
+const content = await publishedContent();
+const sections = [
+  { id: 'services-and-organisations', title: 'Services and organisations', short: 'Services' },
+  { id: 'guidance-and-good-practice', title: 'Guidance and good practice', short: 'Guidance' },
+  { id: 'software-and-tools', title: 'Software and tools', short: 'Software' },
+];
+const title = 'Projects and contributions';
+const description =
+  "Public services, guidance, software and other projects I've helped make happen.";
+const groups = sections.map((section) => ({
+  ...section,
+  entries: entries.filter((entry) => entry.data.section === section.id),
+}));
+const otherEntries = entries.filter((entry) => entry.data.section === 'other-contributions');
+const list = projectList(
+  new URL(Astro.url.pathname, Astro.site),
+  title,
+  [...groups.flatMap((group) => group.entries), ...otherEntries],
+  content,
+);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  structuredData={{ type: 'CollectionPage', lists: [list] }}
+>
+  <PageHeading title={title} />
+  <div class="contents-layout projects-layout">
+    <ContentsNav
+      jumpLabel
+      items={[
+        ...sections.map((section) => ({
+          href: `#${section.id}`,
+          label: section.title,
+          shortLabel: section.short,
+        })),
+        { href: '#other-contributions', label: 'Other contributions', shortLabel: 'Other' },
+      ]}
+    />
+    <div class="page-sections projects-list">
+      {groups.map((section) => (
+        <section class="project-section" aria-labelledby={section.id}>
+          <h2 id={section.id}>{section.title}</h2>
+          {section.entries.map((entry) => (
+            <WorkEntry entry={entry} content={content} />
+          ))}
+        </section>
+      ))}
+      <section class="more-projects prose" aria-labelledby="other-contributions">
+        <h2 id="other-contributions">Other contributions</h2>
+        {otherEntries.map((entry) => (
+          <div id={entry.id}>
+            <h3 id={`${entry.id}-title`}>{entry.data.title}</h3>
+            <p>
+              {entry.data.summary}{' '}
+              {entry.data.links.map((link) => (
+                <ExternalLink href={link.url}>{link.label}</ExternalLink>
+              ))}
+              .
+            </p>
+          </div>
+        ))}
+        <h3 id="elsewhere-title">Elsewhere</h3>
+        <p>
+          I've been to a couple of{' '}
+          <ExternalLink href="https://contributor.r-project.org/events/r-dev-days/">
+            {'R Dev Days'}
+          </ExternalLink>
+          , which are a great chance to contribute to open-source code that everyone benefits from.
+          If you use R and fancy helping to improve R itself, they and the{' '}
+          <ExternalLink href="https://contributor.r-project.org/rdevguide/">
+            {'R Development Guide'}
+          </ExternalLink>{' '}
+          are good places to start.
+        </p>
+        <p>
+          There are more projects and contributions on my{' '}
+          <ExternalLink href="https://github.com/cjrace">GitHub</ExternalLink>.
+        </p>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

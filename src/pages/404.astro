@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeading from '../components/PageHeading.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+---
+
+<BaseLayout
+  title="Page not found"
+  description="This page could not be found. Explore Cam's projects, writing and talks from the homepage."
+  noindex
+>
+  <PageHeading
+    eyebrow="404"
+    title="Page not found"
+    description="The address might be mistyped or incomplete."
+  />
+  <p class="not-found-link">
+    <ArrowLink href="/">Back to the homepage</ArrowLink>
+  </p>
+  <p class="not-found-link">
+    <ArrowLink href="/projects/">Projects</ArrowLink>
+  </p>
+  <p class="not-found-link">
+    <ArrowLink href="/writing-and-talks/">Writing and talks</ArrowLink>
+  </p>
+</BaseLayout>

@@ -1,0 +1,59 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ArrowLink from './ArrowLink.astro';
+import { contentUrl, workLinks, softwareDetails } from '../lib/content';
+interface Props {
+  entry: CollectionEntry<'work'>;
+  content: CollectionEntry<'writing-and-talks'>[];
+}
+const { entry, content } = Astro.props;
+const { related, links } = workLinks(entry, content);
+const relatedLabel = related.every((item) => item.data.type === 'Talk')
+  ? 'Related talks'
+  : related.every((item) => item.data.type === 'Article')
+    ? 'Related writing'
+    : 'Related writing and talks';
+const linkGroups = [...new Set(links.map((link) => link.group))].map((label) => ({
+  label,
+  links: links.filter((link) => link.group === label),
+}));
+---
+
+<article class="work-entry" id={entry.id} aria-labelledby={`${entry.id}-title`}>
+  <h3 id={`${entry.id}-title`}>{entry.data.title}</h3>
+  {entry.data.software && (
+    <p class="entry-source software-detail">{softwareDetails(entry.data.software)}</p>
+  )}
+  {entry.data.summary.split(/\n\s*\n/).map((paragraph) => (
+    <p>{paragraph}</p>
+  ))}
+  {linkGroups.map((group) => (
+    <div class="project-links">
+      {group.label && <p>{group.label}</p>}
+      <ul class="entry-links" aria-label={`${group.label ?? 'Links'} for ${entry.data.title}`}>
+        {group.links.map((link) => (
+          <li>
+            <ArrowLink href={link.url} arrow="none">
+              {link.label}
+            </ArrowLink>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+  {related.length > 0 && (
+    <div class="related-content">
+      <p id={`${entry.id}-related`}>{relatedLabel}</p>
+      <ul class="entry-links" aria-labelledby={`${entry.id}-related`}>
+        {related.map((item) => (
+          <li>
+            <ArrowLink href={contentUrl(item)} arrow="none">
+              {item.data.title}
+            </ArrowLink>
+            {item.data.sourceLabel && <span class="related-source">{item.data.sourceLabel}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</article>

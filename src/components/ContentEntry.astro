@@ -1,0 +1,67 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ArrowLink from './ArrowLink.astro';
+import ProjectReferences from './ProjectReferences.astro';
+import { formattedDate, machineDate, contentUrl, writingLinks } from '../lib/content';
+import { Image } from 'astro:assets';
+import { visibleCreditLines } from '../lib/credits';
+interface Props {
+  entry: CollectionEntry<'writing-and-talks'>;
+  headingLevel?: 'h2' | 'h3';
+}
+const { entry, headingLevel: Heading = 'h3' } = Astro.props;
+const { data } = entry;
+const links = writingLinks(entry);
+---
+
+<article class="content-entry" id={entry.id}>
+  <div class="entry-meta">
+    <span class:list={['type-label', `type-${data.type.toLowerCase()}`]}>{data.type}</span>
+    <time datetime={machineDate(data.date, data.datePrecision)}>
+      {formattedDate(data.date, data.datePrecision)}
+    </time>
+  </div>
+  <div class:list={['entry-content', data.thumbnail && 'entry-with-thumbnail']}>
+    <div class="entry-copy">
+      <Heading>
+        <ArrowLink
+          href={contentUrl(entry)}
+          arrow={data.externalUrl ? 'external' : 'forward'}
+          class="title-link"
+          inHeading
+        >
+          {data.thumbnail && (
+            <Image
+              src={data.thumbnail}
+              alt=""
+              width={400}
+              widths={[220, 400, 640]}
+              sizes="(max-width: 680px) min(400px, calc(100vw - 48px)), (max-width: 900px) 400px, 200px"
+              format="webp"
+              loading="lazy"
+              class="talk-thumbnail"
+            />
+          )}
+          {data.title}
+        </ArrowLink>
+      </Heading>
+      {data.sourceLabel && <p class="entry-source">{data.sourceLabel}</p>}
+      <p>{data.summary}</p>
+      {visibleCreditLines(data.credits).map((line) => (
+        <p class="entry-source entry-credit">{line}</p>
+      ))}
+      <ProjectReferences entry={entry} />
+      {links.length > 0 && (
+        <ul class="entry-links" aria-label={`More from ${data.title}`}>
+          {links.map((link) => (
+            <li>
+              <ArrowLink href={link.url} arrow="none">
+                {link.label}
+              </ArrowLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
+</article>

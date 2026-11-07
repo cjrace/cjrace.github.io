@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import ContentEntry from '../../components/ContentEntry.astro';
+import ContentsNav from '../../components/ContentsNav.astro';
+import { publishedContent } from '../../lib/content';
+import { writingList } from '../../lib/structured-data';
+const content = await publishedContent();
+const years = [...new Set(content.map((item) => item.data.date.getUTCFullYear()))];
+const title = 'Writing and talks';
+const description =
+  'Articles, talks, panels and workshops on statistics, open data and accessible software.';
+const list = await writingList(new URL(Astro.url.pathname, Astro.site), title, content);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  structuredData={{ type: 'CollectionPage', lists: [list] }}
+>
+  <PageHeading title={title} description={description} />
+  <div class="contents-layout">
+    <ContentsNav
+      jumpLabel
+      items={years.map((year) => ({ href: `#year-${year}`, label: String(year) }))}
+    />
+    <div class="page-sections">
+      {years.map((year) => (
+        <section class="archive-year" aria-labelledby={`year-${year}-title`} id={`year-${year}`}>
+          <h2 id={`year-${year}-title`}>{year}</h2>
+          <div class="content-list">
+            {content
+              .filter((item) => item.data.date.getUTCFullYear() === year)
+              .map((entry) => (
+                <ContentEntry entry={entry} />
+              ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
