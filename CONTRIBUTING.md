@@ -174,6 +174,6 @@ The npm override in `package.json` keeps `@emnapi/runtime` at stable 1.11.3, mat
 
 The Astro ESLint plugin is pinned to the compatible 1.x release because newer versions require a newer Node.js patch than the current local installation. Recheck it when updating Node.js. ESLint and typescript-eslint use their supported releases.
 
-The scoped minimatch override updates affected versions used by the lint tools to the patched 11.0.5 release (GHSA-g3hv-75wg-m249). Remove it when the tools resolve patched versions themselves. After changing it, check both full linting and staged-file hooks.
+The scoped minimatch override updates affected versions used by the lint tools to the patched 11.0.10 release (GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw and GHSA-3924-r96c-gp9w). Remove it when the tools resolve patched versions themselves. After changing it, check both full linting and staged-file hooks.
 
 After changing dependencies, run `npm run validate` to check formatting, lint, check types, build the site and test the output.
