@@ -1,6 +1,6 @@
 ---
 title: PDF and image combiner
-summary: I kept turning to ‘free’ websites to combine PDFs, fighting through spammy adverts and worrying about uploading sensitive files. So I made a small Python command-line tool to combine PDFs and images locallys.
+summary: I kept turning to ‘free’ websites to combine PDFs, fighting through spammy adverts and worrying about uploading sensitive files. So I made a small Python command-line tool to combine PDFs and images locally.
 section: software-and-tools
 order: 85
 software:
