@@ -1,0 +1,63 @@
+// Counts every click on a link as a GoatCounter event, to answer which of the
+// site's links get followed:
+//   outbound:<hostname>  a link to another site, with any leading www. removed
+//   internal:<path>      a link to another page on this site, lower-case, with
+//                        the query string and fragment never used
+// Middle-clicks count too; right-clicks do not.
+// A link to a spot on the same page (#top) is ignored, as are mailto: and other
+// non-web links. The path of another site is never read.
+//
+// A click before GoatCounter's script has loaded waits in a short queue, which
+// the loader's onload flushes with a goatcounter:ready event once the page view
+// is sent. A blocked script is ignored, and nothing here throws.
+(() => {
+  const maxQueued = 20;
+  let queued = [];
+
+  const ready = () => typeof window.goatcounter?.count === 'function';
+  const send = (name) => {
+    try {
+      window.goatcounter.count({ path: name, title: name, event: true });
+    } catch {
+      // A blocked or broken script is ignored.
+    }
+  };
+
+  const countClick = (event) => {
+    try {
+      const link = event.target?.closest?.('a[href]');
+      if (!link) return;
+      if (link.protocol !== 'https:' && link.protocol !== 'http:') return;
+      let name;
+      if (link.origin === location.origin) {
+        if (String(link.getAttribute('href')).startsWith('#')) return;
+        const path = String(link.pathname).toLowerCase();
+        if (!/^\/[a-z0-9/._~%-]{0,198}$/.test(path)) return;
+        name = `internal:${path}`;
+      } else {
+        const host = String(link.hostname)
+          .toLowerCase()
+          .replace(/^www\./, '');
+        if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/.test(host)) return;
+        name = `outbound:${host}`;
+      }
+      if (ready()) send(name);
+      else if (queued.length < maxQueued) queued.push(name);
+    } catch {
+      // Never get in the way of the click.
+    }
+  };
+
+  document.addEventListener('click', countClick);
+  // A middle-click fires auxclick instead of click, as does a right-click
+  document.addEventListener('auxclick', (event) => {
+    if (event.button === 1) countClick(event);
+  });
+
+  document.addEventListener('goatcounter:ready', () => {
+    if (!ready()) return;
+    const waiting = queued;
+    queued = [];
+    waiting.forEach(send);
+  });
+})();

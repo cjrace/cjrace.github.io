@@ -525,7 +525,13 @@ test('content stays static, with local theme and navigation scripts and no clien
     const executableScripts = [...html.matchAll(/<script\b[^>]*>/g)].filter(
       ([tag]) => !tag.includes('type="application/ld+json"') && !tag.includes(pageViewScript),
     );
-    assert.equal(executableScripts.length, 4, `Unexpected executable script count on ${route}`);
+    // A counted page also carries the inline script that counts link clicks.
+    const expected = html.includes(pageViewScript) ? 5 : 4;
+    assert.equal(
+      executableScripts.length,
+      expected,
+      `Unexpected executable script count on ${route}`,
+    );
     for (const [tag] of executableScripts) {
       const src = tag.match(/src="([^"]+)"/)?.[1];
       if (src) assert.ok(src.startsWith('/_astro/'), `Non-local script on ${route}`);
