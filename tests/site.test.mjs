@@ -518,14 +518,17 @@ test('sitemap, robots and RSS use the configured domain root', async () => {
 });
 
 test('content stays static, with local theme and navigation scripts and no client-side framework', () => {
+  // The one remote script, present only when the build sets a GoatCounter endpoint.
+  const pageViewScript = 'src="https://gc.zgo.at/count.js"';
   for (const { html, route } of pages) {
     assert.ok(!html.includes('astro-island'), `Unexpected client component on ${route}`);
     const executableScripts = [...html.matchAll(/<script\b[^>]*>/g)].filter(
-      ([tag]) => !tag.includes('type="application/ld+json"'),
+      ([tag]) => !tag.includes('type="application/ld+json"') && !tag.includes(pageViewScript),
     );
     assert.equal(executableScripts.length, 4, `Unexpected executable script count on ${route}`);
-    for (const [, src] of html.matchAll(/<script\b[^>]*src="([^"]+)"/g)) {
-      assert.ok(src.startsWith('/_astro/'), `Non-local script on ${route}`);
+    for (const [tag] of executableScripts) {
+      const src = tag.match(/src="([^"]+)"/)?.[1];
+      if (src) assert.ok(src.startsWith('/_astro/'), `Non-local script on ${route}`);
     }
     assert.match(html, /aria-label="Switch to dark mode" hidden/);
   }
