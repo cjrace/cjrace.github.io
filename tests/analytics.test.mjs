@@ -78,11 +78,10 @@ function clickPage({ loaded = true, count } = {}) {
     // A click on, or inside, a link to the given address
     click(href, extra = {}, attr, { type = 'click', button = 0 } = {}) {
       const url = new URL(href);
-      // Reading the query, fragment or full address would be a mistake, and so would
-      // reading the path of another site, so fail if it happens
-      const sameSite = url.origin === 'https://example.org';
+      // Reading the query, fragment or full address would be a mistake, so fail if it
+      // happens
       const forbidden = Object.fromEntries(
-        ['href', 'search', 'hash', ...(sameSite ? [] : ['pathname'])].map((key) => [
+        ['href', 'search', 'hash'].map((key) => [
           key,
           {
             get() {
@@ -96,7 +95,7 @@ function clickPage({ loaded = true, count } = {}) {
           protocol: url.protocol,
           hostname: url.hostname,
           origin: url.origin,
-          ...(sameSite ? { pathname: url.pathname } : {}),
+          pathname: url.pathname,
           getAttribute: () => attr ?? href,
           ...extra,
         },
@@ -112,16 +111,25 @@ function clickPage({ loaded = true, count } = {}) {
   };
 }
 
-test('a click on a link to another site sends the hostname alone, once', () => {
+test('a click on a link to another site sends its hostname and path, once', () => {
   const page = clickPage();
   page.click('https://github.com/cjrace/almostyellow?tab=readme#top');
   // Objects made inside the stand-in page have their own prototypes, so compare them as plain data
   assert.deepEqual(JSON.parse(JSON.stringify(page.sent)), [
-    { path: 'outbound:github.com', title: 'outbound:github.com', event: true, no_session: true },
+    {
+      path: 'outbound:github.com/cjrace/almostyellow',
+      title: 'outbound:github.com/cjrace/almostyellow',
+      event: true,
+      no_session: true,
+    },
   ]);
   page.click('http://www.Example.com:8080/a/b?c=d');
+  assert.equal(page.sent.at(-1).path, 'outbound:example.com/a/b');
+  page.click('https://example.com/');
   assert.equal(page.sent.at(-1).path, 'outbound:example.com');
-  assert.equal(page.sent.length, 2);
+  page.click('https://example.com/' + 'a'.repeat(300));
+  assert.equal(page.sent.at(-1).path, 'outbound:example.com');
+  assert.equal(page.sent.length, 4);
 });
 
 test('every click is sent so that it counts, even a repeat in the same visit', () => {
@@ -142,7 +150,7 @@ test('a middle-click counts and a right-click does not', () => {
   page.click('https://github.com/cjrace', {}, undefined, { type: 'auxclick', button: 1 });
   assert.deepEqual(
     page.sent.map(({ path: name }) => name),
-    ['outbound:github.com'],
+    ['outbound:github.com/cjrace'],
   );
 });
 
@@ -192,7 +200,7 @@ test('a click before the script has loaded is sent once it has, in order', () =>
   page.scriptLoads();
   assert.deepEqual(
     page.sent.map(({ path: name }) => name),
-    ['outbound:github.com', 'outbound:linkedin.com'],
+    ['outbound:github.com/cjrace', 'outbound:linkedin.com/in/example'],
   );
 });
 

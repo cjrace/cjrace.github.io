@@ -1,11 +1,12 @@
 // Counts every click on a link as a GoatCounter event, to answer which of the
 // site's links get followed:
-//   outbound:<hostname>  a link to another site, with any leading www. removed
+//   outbound:<hostname><path>  a link to another site, with any leading www. or
+//                        final slash removed
 //   internal:<path>      a link to another page on this site, lower-case, with
 //                        the query string and fragment never used
 // Middle-clicks count too; right-clicks do not.
 // A link to a spot on the same page (#top) is ignored, as are mailto: and other
-// non-web links. The path of another site is never read.
+// non-web links.
 //
 // A click before GoatCounter's script has loaded waits in a short queue, which
 // the loader's onload flushes with a goatcounter:ready event once the page view
@@ -41,7 +42,9 @@
           .toLowerCase()
           .replace(/^www\./, '');
         if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/.test(host)) return;
-        name = `outbound:${host}`;
+        // A link with an odd path still counts, by its hostname.
+        const path = String(link.pathname).replace(/\/+$/, '');
+        name = `outbound:${host}${/^\/[\w.~%!$&'()*+,;=:@/-]{1,200}$/.test(path) ? path : ''}`;
       }
       if (ready()) send(name);
       else if (queued.length < maxQueued) queued.push(name);
