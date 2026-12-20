@@ -3,7 +3,8 @@
 //   outbound:<hostname><path>  a link to another site, with any leading www. or
 //                        final slash removed
 //   internal:<path>      a link to another page on this site, lower-case, with
-//                        the query string and fragment never used
+//                        the query string never used. A link to a project
+//                        adds its name: internal:/projects/#frederick
 // Middle-clicks count too; right-clicks do not.
 // A link to a spot on the same page (#top) is ignored, as are mailto: and other
 // non-web links.
@@ -36,7 +37,9 @@
         if (String(link.getAttribute('href')).startsWith('#')) return;
         const path = String(link.pathname).toLowerCase();
         if (!/^\/[a-z0-9/._~%-]{0,198}$/.test(path)) return;
-        name = `internal:${path}`;
+        // Every project is on one page, so only the fragment tells them apart
+        const project = path === '/projects/' ? String(link.hash) : '';
+        name = `internal:${path}${/^#[a-z0-9-]{1,80}$/.test(project) ? project : ''}`;
       } else {
         const host = String(link.hostname)
           .toLowerCase()

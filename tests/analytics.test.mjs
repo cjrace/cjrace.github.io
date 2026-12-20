@@ -54,9 +54,10 @@ test('page views are counted only when an endpoint is set, and never on the 404 
     );
     assert.ok(!plainHome.includes('outbound:') && !plainHome.includes('goatcounter:ready'));
     assert.ok(!notFound.includes('outbound:'), '404 page has no events');
-    // Names carry a hostname or a same-site path, so the code never reads the query,
-    // fragment or full address.
-    assert.ok(!/\.(href|search|hash)\b/.test(eventsScript));
+    // Names carry a hostname or a same-site path, so the code never reads the query or
+    // full address. It reads the fragment once, for a link to a project.
+    assert.ok(!/\.(href|search)\b/.test(eventsScript));
+    assert.equal([...eventsScript.matchAll(/\.hash\b/g)].length, 1);
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
@@ -78,13 +79,19 @@ function clickPage({ loaded = true, count } = {}) {
     // A click on, or inside, a link to the given address
     click(href, extra = {}, attr, { type = 'click', button = 0 } = {}) {
       const url = new URL(href);
-      // Reading the query, fragment or full address would be a mistake, so fail if it
-      // happens
+      // Reading the query or full address would be a mistake, as would the fragment of
+      // anything but a project link, so fail if it happens
       const forbidden = Object.fromEntries(
         ['href', 'search', 'hash'].map((key) => [
           key,
           {
             get() {
+              if (
+                key === 'hash' &&
+                url.origin === 'https://example.org' &&
+                url.pathname === '/projects/'
+              )
+                return url.hash;
               throw new Error(`read ${key}`);
             },
           },
@@ -162,6 +169,23 @@ test('a click on a link within the site sends its lower-case path alone', () => 
   assert.deepEqual(
     page.sent.map(({ path: name }) => name),
     ['internal:/about/', 'internal:/', 'internal:/posts/hello-world'],
+  );
+});
+
+test('a link to a project sends which project, and nothing else from the address', () => {
+  const page = clickPage();
+  page.click('https://example.org/projects/#shinygovstyle');
+  page.click('https://example.org/projects/?x=secret#govuk-brand-yml');
+  page.click('https://example.org/projects/');
+  page.click('https://example.org/projects/#Not a project');
+  assert.deepEqual(
+    page.sent.map(({ path: name }) => name),
+    [
+      'internal:/projects/#shinygovstyle',
+      'internal:/projects/#govuk-brand-yml',
+      'internal:/projects/',
+      'internal:/projects/',
+    ],
   );
 });
 
