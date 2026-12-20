@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, cp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const root = path.resolve('.');
 const endpoint = 'https://example.goatcounter.com/count';
+const eventsScript = await readFile(path.join(root, 'src/scripts/goatcounter-events.js'), 'utf8');
 
 async function build(fixture, env) {
   const result = spawnSync(
@@ -43,7 +45,114 @@ test('page views are counted only when an endpoint is set, and never on the 404 
     assert.ok(home.includes('path: location.pathname'));
     assert.ok(!/location\.(search|href|hash)/.test(home));
     assert.ok(!notFound.includes('goatcounter'), '404 page is not counted');
+
+    // The event code comes with the page view code, and is never on its own
+    assert.ok(home.includes(eventsScript), 'outbound link events are in the page');
+    assert.ok(
+      home.includes("new Event('goatcounter:ready')"),
+      'the page view flushes queued events',
+    );
+    assert.ok(!plainHome.includes('outbound:') && !plainHome.includes('goatcounter:ready'));
+    assert.ok(!notFound.includes('outbound:'), '404 page has no events');
+    // Names carry the hostname alone, so the code never reads the path or query.
+    assert.ok(!/\.(href|pathname|search|hash)\b/.test(eventsScript));
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
+});
+
+// Runs the real click handler against a stand-in page.
+function clickPage({ loaded = true, count } = {}) {
+  const listeners = new Map();
+  const sent = [];
+  const record = count ?? ((vars) => sent.push(vars));
+  const context = {
+    location: { origin: 'https://example.org' },
+    document: { addEventListener: (type, listener) => listeners.set(type, listener) },
+    window: { goatcounter: loaded ? { count: record } : undefined },
+  };
+  runInNewContext(eventsScript, context);
+  return {
+    sent,
+    // A click on, or inside, a link to the given address
+    click(href, extra = {}) {
+      const url = new URL(href);
+      // Reading the path, query or fragment would be a mistake, so fail if it happens
+      const forbidden = Object.fromEntries(
+        ['href', 'pathname', 'search', 'hash'].map((key) => [
+          key,
+          {
+            get() {
+              throw new Error(`read ${key}`);
+            },
+          },
+        ]),
+      );
+      const link = Object.defineProperties(
+        { protocol: url.protocol, hostname: url.hostname, origin: url.origin, ...extra },
+        forbidden,
+      );
+      listeners.get('click')({ target: { closest: () => link } });
+    },
+    clickElsewhere: () => listeners.get('click')({ target: { closest: () => null } }),
+    scriptLoads() {
+      context.window.goatcounter = { count: record };
+      listeners.get('goatcounter:ready')();
+    },
+  };
+}
+
+test('a click on a link to another site sends the hostname alone, once', () => {
+  const page = clickPage();
+  page.click('https://github.com/cjrace/almostyellow?tab=readme#top');
+  // Objects made inside the stand-in page have their own prototypes, so compare them as plain data
+  assert.deepEqual(JSON.parse(JSON.stringify(page.sent)), [
+    { path: 'outbound:github.com', title: 'outbound:github.com', event: true },
+  ]);
+  page.click('http://www.example.com:8080/a/b?c=d');
+  assert.equal(page.sent.at(-1).path, 'outbound:www.example.com');
+  assert.equal(page.sent.length, 2);
+});
+
+test('links within the site, mailto:, tel:, scripts and anything without a hostname send nothing', () => {
+  const page = clickPage();
+  page.click('https://example.org/about?x=1');
+  page.click('mailto:cam@example.org');
+  page.click('tel:+441234567890');
+  page.click('javascript:void(0)');
+  page.click('https://example.com/', { hostname: '' });
+  page.click('https://example.com/', { hostname: 'bad host!' });
+  page.click('https://example.com/', { hostname: '[::1]' });
+  page.clickElsewhere();
+  assert.deepEqual(page.sent, []);
+});
+
+test('a click before the script has loaded is sent once it has, in order', () => {
+  const page = clickPage({ loaded: false });
+  page.click('https://github.com/cjrace');
+  page.click('https://www.linkedin.com/in/example');
+  assert.deepEqual(page.sent, []);
+  page.scriptLoads();
+  page.scriptLoads();
+  assert.deepEqual(
+    page.sent.map(({ path: name }) => name),
+    ['outbound:github.com', 'outbound:www.linkedin.com'],
+  );
+});
+
+test('a script that never loads queues at most 20 clicks, and flushing without it sends nothing', () => {
+  const page = clickPage({ loaded: false });
+  for (let i = 0; i < 50; i++) page.click('https://github.com/cjrace');
+  page.scriptLoads();
+  assert.equal(page.sent.length, 20);
+});
+
+test('a script that throws never gets in the way of the click', () => {
+  const page = clickPage({
+    count() {
+      throw new Error('blocked');
+    },
+  });
+  assert.doesNotThrow(() => page.click('https://github.com/cjrace'));
+  assert.doesNotThrow(() => page.scriptLoads());
 });
