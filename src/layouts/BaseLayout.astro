@@ -23,7 +23,7 @@ interface Props {
   };
 }
 const { title, description, article, noindex = false, structuredData } = Astro.props;
-// Page views, and clicks on links to other sites, are counted only when a
+// Page views and clicks on links are counted only when a
 // GoatCounter endpoint is set at build time, and never on the 404 page.
 const goatCounterEndpoint = noindex ? undefined : import.meta.env.PUBLIC_GOATCOUNTER_ENDPOINT;
 const shareImage = await getImage({

@@ -76,7 +76,7 @@ function clickPage({ loaded = true, count } = {}) {
   return {
     sent,
     // A click on, or inside, a link to the given address
-    click(href, extra = {}, attr) {
+    click(href, extra = {}, attr, { type = 'click', button = 0 } = {}) {
       const url = new URL(href);
       // Reading the query, fragment or full address would be a mistake, and so would
       // reading the path of another site, so fail if it happens
@@ -102,7 +102,7 @@ function clickPage({ loaded = true, count } = {}) {
         },
         forbidden,
       );
-      listeners.get('click')({ target: { closest: () => link } });
+      listeners.get(type)({ button, target: { closest: () => link } });
     },
     clickElsewhere: () => listeners.get('click')({ target: { closest: () => null } }),
     scriptLoads() {
@@ -122,6 +122,17 @@ test('a click on a link to another site sends the hostname alone, once', () => {
   page.click('http://www.Example.com:8080/a/b?c=d');
   assert.equal(page.sent.at(-1).path, 'outbound:example.com');
   assert.equal(page.sent.length, 2);
+});
+
+test('a middle-click counts and a right-click does not', () => {
+  const page = clickPage();
+  page.click('https://github.com/cjrace', {}, undefined, { type: 'auxclick', button: 2 });
+  assert.deepEqual(page.sent, []);
+  page.click('https://github.com/cjrace', {}, undefined, { type: 'auxclick', button: 1 });
+  assert.deepEqual(
+    page.sent.map(({ path: name }) => name),
+    ['outbound:github.com'],
+  );
 });
 
 test('a click on a link within the site sends its lower-case path alone', () => {

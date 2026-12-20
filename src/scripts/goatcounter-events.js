@@ -3,6 +3,7 @@
 //   outbound:<hostname>  a link to another site, with any leading www. removed
 //   internal:<path>      a link to another page on this site, lower-case, with
 //                        the query string and fragment never used
+// Middle-clicks count too; right-clicks do not.
 // A link to a spot on the same page (#top) is ignored, as are mailto: and other
 // non-web links. The path of another site is never read.
 //
@@ -22,7 +23,7 @@
     }
   };
 
-  document.addEventListener('click', (event) => {
+  const countClick = (event) => {
     try {
       const link = event.target?.closest?.('a[href]');
       if (!link) return;
@@ -45,6 +46,12 @@
     } catch {
       // Never get in the way of the click.
     }
+  };
+
+  document.addEventListener('click', countClick);
+  // A middle-click fires auxclick instead of click, as does a right-click
+  document.addEventListener('auxclick', (event) => {
+    if (event.button === 1) countClick(event);
   });
 
   document.addEventListener('goatcounter:ready', () => {
