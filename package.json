@@ -40,7 +40,8 @@
   },
   "overrides": {
     "@emnapi/runtime": "1.11.3",
-    "minimatch@>=7 <11.0.10": "11.0.10"
+    "minimatch@>=7 <11.0.10": "11.0.10",
+    "css-what": "8.1.0"
   },
   "lint-staged": {
     "*.{js,mjs,ts,astro}": [

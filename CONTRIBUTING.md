@@ -182,4 +182,6 @@ The Astro ESLint plugin is pinned to the compatible 1.x release because newer ve
 
 The scoped minimatch override updates affected versions used by the lint tools to the patched 11.0.10 release (GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw and GHSA-3924-r96c-gp9w). Remove it when the tools resolve patched versions themselves. After changing it, check both full linting and staged-file hooks.
 
+The `css-what` override moves `svgo` and `css-select` to the patched 8.1.0 release, which clears the Dependabot alerts for `css-what`. Both still declare version 7, so remove the override once they require 8.1.0 or later themselves.
+
 After changing dependencies, run `npm run validate` to check formatting, lint, check types, build the site and test the output.
