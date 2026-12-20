@@ -22,6 +22,9 @@ interface Props {
   };
 }
 const { title, description, article, noindex = false, structuredData } = Astro.props;
+// Page views are counted only when a GoatCounter endpoint is set at build time,
+// and never on the 404 page.
+const goatCounterEndpoint = noindex ? undefined : import.meta.env.PUBLIC_GOATCOUNTER_ENDPOINT;
 const shareImage = await getImage({
   src: site.cover.src,
   width: 1200,
@@ -90,6 +93,16 @@ const nav = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title="Articles by Cam Race" href="/rss.xml" />
+    {goatCounterEndpoint && (
+      <script
+        is:inline
+        async
+        src="https://gc.zgo.at/count.js"
+        data-goatcounter={goatCounterEndpoint}
+        data-goatcounter-settings='{"no_onload":true}'
+        onload="window.goatcounter.count({ path: location.pathname })"
+      />
+    )}
     {graph && (
       <script is:inline type="application/ld+json" set:html={serializeStructuredData(graph)} />
     )}

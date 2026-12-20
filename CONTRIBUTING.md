@@ -164,6 +164,12 @@ Light and dark themes follow the device setting by default. The header's unboxed
 
 The [GitHub Actions workflow](.github/workflows/deploy.yml) checks pull requests and deploys changes on main to GitHub Pages.
 
+## Analytics
+
+The layout loads hosted [GoatCounter](https://www.goatcounter.com/) when `PUBLIC_GOATCOUNTER_ENDPOINT` is set at build time (for example `https://<site-code>.goatcounter.com/count`). It sends one page view per page load, with the pathname alone, so query strings and fragments are never sent. The 404 page is not counted, and no clicks or other events are recorded. Without the setting, local builds and previews send nothing.
+
+The deploy workflow takes the value from the `GOATCOUNTER_ENDPOINT` repository variable. The endpoint is public, so it is a variable rather than a secret. Keep individual pageview collection off in GoatCounter. Once a month, download the full aggregate JSON ZIP from the site's settings and keep it in a private folder outside this public repository, named by site and export date.
+
 ## Dependency maintenance
 
 Use the Node.js release recorded in `.node-version` and npm. Commit `package-lock.json` when dependencies change. Use `npm install` for local setup and dependency changes. CI uses `npm ci` to install the exact locked versions.
