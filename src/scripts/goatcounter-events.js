@@ -15,9 +15,11 @@
   let queued = [];
 
   const ready = () => typeof window.goatcounter?.count === 'function';
+  // GoatCounter counts a repeat from the same visit only once, unless told to
+  // skip sessions, so every click asks for that.
   const send = (name) => {
     try {
-      window.goatcounter.count({ path: name, title: name, event: true });
+      window.goatcounter.count({ path: name, title: name, event: true, no_session: true });
     } catch {
       // A blocked or broken script is ignored.
     }

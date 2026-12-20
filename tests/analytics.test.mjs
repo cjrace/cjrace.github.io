@@ -117,11 +117,22 @@ test('a click on a link to another site sends the hostname alone, once', () => {
   page.click('https://github.com/cjrace/almostyellow?tab=readme#top');
   // Objects made inside the stand-in page have their own prototypes, so compare them as plain data
   assert.deepEqual(JSON.parse(JSON.stringify(page.sent)), [
-    { path: 'outbound:github.com', title: 'outbound:github.com', event: true },
+    { path: 'outbound:github.com', title: 'outbound:github.com', event: true, no_session: true },
   ]);
   page.click('http://www.Example.com:8080/a/b?c=d');
   assert.equal(page.sent.at(-1).path, 'outbound:example.com');
   assert.equal(page.sent.length, 2);
+});
+
+test('every click is sent so that it counts, even a repeat in the same visit', () => {
+  const page = clickPage();
+  page.click('https://github.com/cjrace');
+  page.click('https://github.com/cjrace');
+  page.click('https://example.org/about/');
+  assert.deepEqual(
+    page.sent.map(({ no_session: everyTime }) => everyTime),
+    [true, true, true],
+  );
 });
 
 test('a middle-click counts and a right-click does not', () => {
