@@ -54,8 +54,9 @@ test('page views are counted only when an endpoint is set, and never on the 404 
     );
     assert.ok(!plainHome.includes('outbound:') && !plainHome.includes('goatcounter:ready'));
     assert.ok(!notFound.includes('outbound:'), '404 page has no events');
-    // Names carry the hostname alone, so the code never reads the path or query.
-    assert.ok(!/\.(href|pathname|search|hash)\b/.test(eventsScript));
+    // Names carry a hostname or a same-site path, so the code never reads the query,
+    // fragment or full address.
+    assert.ok(!/\.(href|search|hash)\b/.test(eventsScript));
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
@@ -75,11 +76,13 @@ function clickPage({ loaded = true, count } = {}) {
   return {
     sent,
     // A click on, or inside, a link to the given address
-    click(href, extra = {}) {
+    click(href, extra = {}, attr) {
       const url = new URL(href);
-      // Reading the path, query or fragment would be a mistake, so fail if it happens
+      // Reading the query, fragment or full address would be a mistake, and so would
+      // reading the path of another site, so fail if it happens
+      const sameSite = url.origin === 'https://example.org';
       const forbidden = Object.fromEntries(
-        ['href', 'pathname', 'search', 'hash'].map((key) => [
+        ['href', 'search', 'hash', ...(sameSite ? [] : ['pathname'])].map((key) => [
           key,
           {
             get() {
@@ -89,7 +92,14 @@ function clickPage({ loaded = true, count } = {}) {
         ]),
       );
       const link = Object.defineProperties(
-        { protocol: url.protocol, hostname: url.hostname, origin: url.origin, ...extra },
+        {
+          protocol: url.protocol,
+          hostname: url.hostname,
+          origin: url.origin,
+          ...(sameSite ? { pathname: url.pathname } : {}),
+          getAttribute: () => attr ?? href,
+          ...extra,
+        },
         forbidden,
       );
       listeners.get('click')({ target: { closest: () => link } });
@@ -109,14 +119,38 @@ test('a click on a link to another site sends the hostname alone, once', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(page.sent)), [
     { path: 'outbound:github.com', title: 'outbound:github.com', event: true },
   ]);
-  page.click('http://www.example.com:8080/a/b?c=d');
-  assert.equal(page.sent.at(-1).path, 'outbound:www.example.com');
+  page.click('http://www.Example.com:8080/a/b?c=d');
+  assert.equal(page.sent.at(-1).path, 'outbound:example.com');
   assert.equal(page.sent.length, 2);
 });
 
-test('links within the site, mailto:, tel:, scripts and anything without a hostname send nothing', () => {
+test('a click on a link within the site sends its lower-case path alone', () => {
   const page = clickPage();
-  page.click('https://example.org/about?x=1');
+  page.click('https://example.org/About/?x=secret#frag');
+  page.click('https://example.org/');
+  page.click('https://example.org/posts/hello-world', {}, '/posts/hello-world#comments');
+  assert.deepEqual(
+    page.sent.map(({ path: name }) => name),
+    ['internal:/about/', 'internal:/', 'internal:/posts/hello-world'],
+  );
+});
+
+test('links to a spot on the same page send nothing', () => {
+  const page = clickPage();
+  page.click('https://example.org/#top', {}, '#top');
+  page.click('https://example.org/about/#team', {}, '#team');
+  assert.deepEqual(page.sent, []);
+});
+
+test('an odd path within the site sends nothing', () => {
+  const page = clickPage();
+  page.click('https://example.org/a b', { pathname: '/a b' });
+  page.click('https://example.org/x', { pathname: '/' + 'a'.repeat(300) });
+  assert.deepEqual(page.sent, []);
+});
+
+test('mailto:, tel:, scripts and anything without a hostname send nothing', () => {
+  const page = clickPage();
   page.click('mailto:cam@example.org');
   page.click('tel:+441234567890');
   page.click('javascript:void(0)');
@@ -136,7 +170,7 @@ test('a click before the script has loaded is sent once it has, in order', () =>
   page.scriptLoads();
   assert.deepEqual(
     page.sent.map(({ path: name }) => name),
-    ['outbound:github.com', 'outbound:www.linkedin.com'],
+    ['outbound:github.com', 'outbound:linkedin.com'],
   );
 });
 
