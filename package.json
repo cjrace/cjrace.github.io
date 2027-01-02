@@ -20,28 +20,29 @@
     "validate": "npm run format:check && npm run lint && npm run check && npm run build && npm test"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "0.4.7",
-    "@astrojs/rss": "4.0.19",
-    "@astrojs/sitemap": "3.7.4",
-    "astro": "7.4.7"
+    "@astrojs/markdown-satteri": "0.5.1",
+    "@astrojs/rss": "4.0.20",
+    "@astrojs/sitemap": "3.7.8",
+    "astro": "7.5.8"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@eslint/js": "10.0.1",
-    "eslint": "10.14.0",
-    "eslint-plugin-astro": "1.7.0",
-    "globals": "17.14.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "globals": "17.15.1",
     "husky": "9.1.7",
-    "lint-staged": "17.6.0",
-    "prettier": "3.9.10",
+    "lint-staged": "17.7.1",
+    "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
     "typescript": "^6.0.0",
-    "typescript-eslint": "8.72.1"
+    "typescript-eslint": "8.79.0"
   },
   "overrides": {
     "@emnapi/runtime": "1.11.3",
-    "minimatch@>=7 <11.0.10": "11.0.10",
-    "css-what": "8.1.0"
+    "minimatch@>=7 <11.0.25": "11.0.33",
+    "css-what": "8.1.0",
+    "css-select": "7.0.0"
   },
   "lint-staged": {
     "*.{js,mjs,ts,astro}": [
